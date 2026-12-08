@@ -3,7 +3,7 @@
 ![GitHub release (latest by date)](https://img.shields.io/github/v/release/RainyQing/leeks?label=RELEASE&style=flat-square&logo=github&color=green)
 ![star](https://img.shields.io/github/stars/RainyQing/leeks?style=flat-square&logo=github)
 
-idea插件，查看基金，股票：支持A股，港股，美股
+Leeks 可分别构建 IntelliJ IDEA 和 OpenIDEA 插件，查看 A 股、港股、美股和基金行情。
 
 ## 申明
 
@@ -31,6 +31,43 @@ idea插件，查看基金，股票：支持A股，港股，美股
 提issues附上:使用的插件版本、IDEA详细的版本信息(到Help->about里面复制出来)，如果【Event Log】有异常信息，也请在issues附上异常
 
 ## 安装
+
+### OpenIDEA
+
+适配 OpenIDEA 0.1.60（插件 API 1.23）。在 **Settings → Plugins → 齿轮 → Install Plugin from Package File…** 选择 `build/distributions/leeks-3.1.3.oiplugin`，无需解压。本地构建包未签名，安装时会显示权限提示。
+
+3.1.2 修复了 OpenIDEA 沙箱阻止「保存并刷新」的问题。从 3.1.1 升级后，请重新粘贴此前未能保存的自选代码。
+
+1. 打开底部 **Leeks** 工具窗口，选择「股票」或「基金」，点击「编辑自选」。
+2. 粘贴对应的 IDEA 自选列表，点击「保存并刷新」。两端各自保存配置，支持直接复用代码文本。每组最多 100 项，每行一项或用分号隔开，删除或移动条目即可移除或调整顺序。
+   - 股票示例 `sh000001;sz000001;hk00700;usAAPL,200,10`
+   - 基金示例 `006250,3.66,1000;110013`
+   - 格式为 `代码,成本价,份额`。只填份额可写成 `sh600519,,100`。兼容旧版股票配置，第二项为 100 的整数倍且没有第三项时按份额处理，只填整数成本价请保留末尾逗号，如 `usAAPL,200,`。
+3. 从 3.1.3 起，点击「显示列」，勾选要保留的列，再点「应用」。可先「清空」再选，至少保留一列。要显示全部列，点「全选」再点「应用」。
+4. 按住列标题左右拖动，在指示线处松开即可调整列序。拖到表格边缘可自动横向滚动。单击列标题仍可依次切换升序、降序和原顺序。
+5. 股票和基金分别记住显示列和列序。隐藏的列重新显示时回到原位置。「恢复列序」只重置当前页的排列顺序，保留显示列选择。
+6. 当前页默认股票每 10 秒、基金每 60 秒刷新，可分别改为手动刷新或其他预设间隔，并可开启红涨绿跌。
+
+插件使用 OpenIDEA 的插件存储保存自选和持仓。行情请求只发送代码，股票来自腾讯（`qt.gtimg.cn`），基金来自新浪（`hq.sinajs.cn`）。顶部时间是请求时间，各行的行情时间由数据源提供。收益为估算值，按各自报价币种显示，未扣税费。
+
+OpenIDEA 版暂未移植加密货币、F7 搜索、图表、表格内编辑和行拖动、拼音隐蔽模式、Cron 和独立代理设置。下文的 IDEA 操作说明仅适用于 IntelliJ IDEA 版。
+
+#### 从源码构建
+
+使用项目的 Gradle Wrapper 和 JDK 17。构建 OpenIDEA 版还需 Rust stable 和 `rustup target add wasm32-wasip2`。首次构建会下载并校验固定版本的 OpenIDEA SDK，Cargo 按锁文件获取依赖。仅构建 IntelliJ IDEA 版无需 Rust。Windows 下在仓库根目录执行对应命令。
+
+| 目标 | 命令 |
+| --- | --- |
+| 仅 OpenIDEA | `.\gradlew.bat buildOpenIdeaPlugin` |
+| 仅 IntelliJ IDEA | `.\gradlew.bat buildPlugin` |
+| 同时生成两个包 | `.\gradlew.bat buildPlugin buildOpenIdeaPlugin` |
+| OpenIDEA 测试（另需 Node.js 20+） | `.\gradlew.bat testOpenIdeaPlugin` |
+
+两个包共用根目录 `build.gradle` 中的版本号，输出到 `build/distributions/`。构建 IntelliJ IDEA 版时可用 `-PideaPath="本机 IDEA 安装目录"` 覆盖默认路径。已安装官方 CLI 时可运行 `openidea-plugin check build/distributions/leeks-3.1.3.oiplugin` 校验包。
+
+额外的界面回归测试会在与 OpenIDEA 相同的 iframe 权限下验证保存、刷新、列拖动、列显隐和重新打开。已安装 Edge 时，在项目根目录执行 `npm install --no-save --no-package-lock --prefix openidea playwright-core@1.66.0`，再执行 `node --test openidea/test/sandbox.test.cjs`。测试使用模拟行情，不访问行情服务。
+
+### IntelliJ IDEA
 
 从 [插件下载地址](https://github.com/RainyQing/leeks/releases)   下载最新的 leeks-x.x.x.zip 文件。
 在 IntelliJ IDEA 中，转到 File > Settings > Plugins > Install Plugin from Disk...。

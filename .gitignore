@@ -5,5 +5,7 @@
 /build/classes/java/main/
 /.idea/
 /out/
+/openidea/target/
+/openidea/node_modules/
 /release.ps1
 /RELEASE.md

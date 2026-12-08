@@ -1,0 +1,17 @@
+id = "com.huage2580.leeks"
+name = "Leeks"
+version = "${version}"
+description = "查看 A 股、港股、美股和基金行情，估算持仓收益。"
+engines.openidea = "^1.23"
+wasm = "dist/plugin.wasm"
+activation = ["on-view:market"]
+
+[capabilities]
+required = ["storage", "net:qt.gtimg.cn", "net:hq.sinajs.cn"]
+
+[[contributes.views]]
+id = "market"
+title = "Leeks"
+icon = "toolwindow-services"
+location = "bottom"
+web = "web/index.html"

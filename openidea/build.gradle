@@ -1,0 +1,74 @@
+// Keep the SDK and Cargo out of the IntelliJ build and the plugin archive.
+def sdkVersion = '0.1.60'
+def sdk = "openidea-${sdkVersion}"
+def sdkDir = file(".gradle/${sdk}/sdk/rust/openidea-plugin")
+def cargoTarget = layout.buildDirectory.dir('openidea/target').get().asFile
+
+def prepareSdk = tasks.register('prepareOpenIdeaSdk') {
+    outputs.dir(sdkDir)
+    doLast {
+        def archive = file(".gradle/${sdk}.tar.gz")
+        if (!archive.isFile()) {
+            def url = new URL("https://codeload.github.com/l0ng-ai/openidea/tar.gz/refs/tags/v${sdkVersion}")
+            def temp = new File(temporaryDir, 'sdk.tar.gz')
+            def connection = url.openConnection()
+            connection.connectTimeout = 15000
+            connection.readTimeout = 60000
+            connection.inputStream.withCloseable { input ->
+                temp.withOutputStream { it << input }
+            }
+            java.nio.file.Files.move(temp.toPath(), archive.toPath())
+        }
+        def digest = java.security.MessageDigest.getInstance('SHA-256').digest(archive.bytes)
+        if (digest.encodeHex().toString() != '6a6e2834345a1a8c25065730ee26474554e87f5ab76dd4d57f168fb8f20bfd3b') {
+            archive.delete()
+            throw new GradleException('OpenIDEA SDK checksum mismatch. Retry the download.')
+        }
+        copy {
+            from tarTree(resources.gzip(archive))
+            include "${sdk}/sdk/rust/openidea-plugin/**"
+            into '.gradle'
+        }
+    }
+}
+
+def cargoTask = { String name, List args ->
+    tasks.register(name, Exec) {
+        dependsOn prepareSdk
+        workingDir 'openidea'
+        // A workspace-local rustup installation is optional on Windows.
+        def cargo = file('.gradle/oi-cargo/bin/cargo.exe')
+        if (cargo.isFile()) {
+            environment 'CARGO_HOME', cargo.parentFile.parent
+            environment 'RUSTUP_HOME', file('.gradle/oi-rustup')
+            environment 'PATH', cargo.parent + File.pathSeparator + System.getenv('PATH')
+        }
+        commandLine([cargo.isFile() ? cargo : 'cargo'] + args + ['--locked', '--target-dir', cargoTarget])
+    }
+}
+def wasm = cargoTask('compileOpenIdeaPlugin', ['build', '--release', '--target', 'wasm32-wasip2'])
+def rustTests = cargoTask('testOpenIdeaHost', ['test'])
+
+tasks.register('testOpenIdeaPlugin', Exec) {
+    group = 'verification'
+    dependsOn rustTests
+    commandLine 'node', '--test', 'openidea/test/market.test.mjs'
+}
+
+tasks.register('buildOpenIdeaPlugin', Zip) {
+    group = 'build'
+    description = 'Build the OpenIDEA package with the same version as the IntelliJ plugin.'
+    dependsOn wasm
+    destinationDirectory = layout.buildDirectory.dir('distributions')
+    archiveFileName = "leeks-${project.version}.oiplugin"
+    filteringCharset = 'UTF-8'
+    from('openidea/plugin.toml') { expand(version: project.version) }
+    from('openidea/web') { into 'web' }
+    from("${cargoTarget}/wasm32-wasip2/release/leeks.wasm") {
+        into 'dist'
+        rename { 'plugin.wasm' }
+    }
+    includeEmptyDirs = false
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}

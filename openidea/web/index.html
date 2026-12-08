@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Leeks</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header>
+    <nav aria-label="市场">
+      <button data-market="stock" aria-pressed="true">股票</button>
+      <button data-market="fund" aria-pressed="false">基金</button>
+    </nav>
+    <span id="status" role="status">正在读取自选…</span>
+    <button id="choose" aria-haspopup="dialog" disabled>显示列</button>
+    <button id="resetOrder" hidden>恢复列序</button>
+    <button id="refresh" disabled>刷新</button>
+    <button id="edit" disabled>编辑自选</button>
+  </header>
+  <dialog id="columns" aria-labelledby="columnTitle">
+    <div class="column-actions">
+      <strong id="columnTitle"></strong>
+      <button id="all">全选</button>
+      <button id="none">清空</button>
+    </div>
+    <div id="choices"></div>
+    <footer>
+      <small id="count" role="status"></small>
+      <button id="dismiss">取消</button>
+      <button id="apply">应用</button>
+    </footer>
+  </dialog>
+  <form hidden>
+    <label for="codes" id="label">自选代码</label>
+    <textarea id="codes" rows="3" spellcheck="false" maxlength="10000"></textarea>
+    <small>每行一项或用分号分隔，按输入顺序显示。格式为「代码,成本价,份额」，成本和份额可留空。删除一项即可移除自选。</small>
+    <footer>
+      <label><input id="color" type="checkbox"> 红涨绿跌</label>
+      <label>刷新间隔
+        <select id="interval">
+          <option value="0">手动</option>
+          <option value="10">10 秒</option>
+          <option value="30">30 秒</option>
+          <option value="60">1 分钟</option>
+          <option value="300">5 分钟</option>
+        </select>
+      </label>
+      <button id="cancel" type="button">取消</button>
+      <button id="save" type="button">保存并刷新</button>
+    </footer>
+    <div id="error" role="alert"></div>
+  </form>
+  <main>
+    <table hidden>
+      <thead><tr></tr></thead>
+      <tbody></tbody>
+    </table>
+    <section hidden>
+      <strong id="empty"></strong>
+      <button id="add">添加自选</button>
+    </section>
+  </main>
+  <script type="module" src="./app.mjs"></script>
+</body>
+</html>
